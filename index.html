@@ -1,0 +1,455 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Content & Incident Triage Playbook</title>
+<style>
+:root{
+  --bg:var(--theme-background,#ffffff);
+  --bg-light:var(--theme-background-light,#f6f6f6);
+  --bg-mid:var(--theme-background-mid,#f0f0f0);
+  --border:var(--theme-border-light,#e5e5e5);
+  --border-d:var(--theme-border-dark,#cccccc);
+  --ink:var(--theme-text-primary,#1b1b1b);
+  --ink2:var(--theme-text-secondary,#727272);
+  --hi:var(--theme-primary-highlight,#1b1b1b);
+  --sel:var(--theme-selected,#e8e8e8);
+  --term:var(--theme-text-highlight,#fff8e5);
+  --accent:#343ced;--accent-soft:#eef0ff;
+  --code-bg:#f4f4f6;--code-ink:#1b1b1b;
+  --red:#c0392b;--red-soft:#fbe9e7;
+  --amber:#ca8a04;--amber-soft:#fbf4d9;
+  --green:#0d8a6a;--green-soft:#e0f4ee;
+}
+html[data-theme='dark']{
+  --accent-soft:#1a1f44;--code-bg:#161616;--code-ink:#e8e8e8;--term:#3a3320;
+  --red-soft:#34110d;--amber-soft:#332a08;--green-soft:#082b21;
+}
+/* card accent themes */
+.a-infra{--accent:var(--red);--accent-soft:var(--red-soft)}
+.a-cap{--accent:#ef601b;--accent-soft:#fdeee5} html[data-theme='dark'] .a-cap{--accent-soft:#3a2113}
+.a-content{--accent:var(--green);--accent-soft:var(--green-soft)}
+.a-policy{--accent:var(--amber);--accent-soft:var(--amber-soft)}
+.a-blue{--accent:#343ced;--accent-soft:#eef0ff} html[data-theme='dark'] .a-blue{--accent-soft:#1a1f44}
+.a-purple{--accent:#6b4ce6;--accent-soft:#efeafe} html[data-theme='dark'] .a-purple{--accent-soft:#221842}
+.a-teal{--accent:#0f7fb5;--accent-soft:#e1f1f9} html[data-theme='dark'] .a-teal{--accent-soft:#08293a}
+
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;line-height:1.6;font-size:15px}
+h1,h2,h3{font-family:"DM Sans",-apple-system,"Segoe UI",sans-serif;font-weight:500;line-height:1.25}
+code,pre,.mono{font-family:"SF Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+
+.app{display:grid;grid-template-columns:290px minmax(0,1fr);min-height:100vh}
+.side{border-right:1px solid var(--border);background:var(--bg-light);padding:22px 15px;position:sticky;top:0;height:100vh;overflow-y:auto}
+.brand{font-size:11px;letter-spacing:.09em;text-transform:uppercase;color:var(--ink2);margin-bottom:4px}
+.brand-t{font-size:17px;font-weight:500;margin:0 0 16px}
+.navgrp{font-size:10.5px;letter-spacing:.07em;text-transform:uppercase;color:var(--ink2);margin:14px 6px 6px;font-weight:600}
+nav{display:flex;flex-direction:column;gap:2px}
+.ni{display:flex;align-items:center;gap:10px;padding:8px 11px;border-radius:8px;cursor:pointer;color:var(--ink);font-size:13.5px;border:none;background:transparent;text-align:left;width:100%;transition:background .15s}
+.ni:hover{background:var(--sel)}
+.ni.active{background:var(--hi);color:var(--bg)}
+.ni.active .tag{color:var(--bg);border-color:var(--bg)}
+.tag{flex:0 0 auto;min-width:24px;height:22px;padding:0 6px;border-radius:6px;display:grid;place-items:center;font-size:10.5px;font-weight:700;border:1px solid var(--border-d);color:var(--ink2)}
+.tag.red{background:var(--red-soft);color:var(--red);border-color:transparent}
+.tag.amber{background:var(--amber-soft);color:var(--amber);border-color:transparent}
+.tag.green{background:var(--green-soft);color:var(--green);border-color:transparent}
+
+.main{max-width:1000px;margin:0 auto;width:100%}
+.pad{padding:32px 40px 90px}
+.view{display:none;animation:f .3s ease}
+.view.active{display:block}
+@keyframes f{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+.head{display:flex;align-items:flex-start;gap:15px;margin-bottom:6px}
+.badge{flex:0 0 auto;min-width:46px;height:46px;padding:0 9px;border-radius:12px;display:grid;place-items:center;font-size:17px;font-weight:700;background:var(--accent-soft);color:var(--accent)}
+.head h1{font-size:23px;margin:0}
+.sub{color:var(--ink2);font-size:13.5px;margin-top:3px}
+
+.tell{border-left:3px solid var(--accent);background:var(--accent-soft);padding:13px 16px;border-radius:0 10px 10px 0;margin:18px 0}
+.tell .l{font-size:10.5px;letter-spacing:.07em;text-transform:uppercase;color:var(--accent);font-weight:700;margin-bottom:3px}
+.disc{border:1px dashed var(--accent);border-radius:10px;padding:12px 15px;margin:14px 0;background:var(--accent-soft);font-size:14px}
+.disc .l{font-weight:700;color:var(--accent);font-size:12px;text-transform:uppercase;letter-spacing:.04em;margin-bottom:3px}
+
+h2.sec{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink2);margin:26px 0 10px;padding-bottom:7px;border-bottom:1px solid var(--border)}
+p{margin:8px 0}
+ul{margin:8px 0;padding-left:20px}li{margin:5px 0}
+.k{background:var(--code-bg);color:var(--code-ink);padding:1px 6px;border-radius:5px;font-size:12.5px}
+.hl{background:var(--term);padding:0 4px;border-radius:4px}
+b.ac{color:var(--accent)}
+
+pre.code{background:var(--code-bg);color:var(--code-ink);border:1px solid var(--border);border-radius:10px;padding:14px 16px;overflow-x:auto;font-size:12.5px;line-height:1.6;margin:12px 0;white-space:pre}
+
+table{border-collapse:collapse;width:100%;margin:12px 0;font-size:13.5px;border:1px solid var(--border);border-radius:10px;overflow:hidden}
+th{background:var(--bg-mid);text-align:left;padding:9px 12px;font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.03em;color:var(--ink2)}
+td{padding:9px 12px;border-top:1px solid var(--border);vertical-align:top}
+tr:nth-child(even) td{background:var(--bg-light)}
+.pill{display:inline-block;padding:1px 8px;border-radius:999px;font-size:11.5px;font-weight:600}
+.pill.r{background:var(--red-soft);color:var(--red)}
+.pill.a{background:var(--amber-soft);color:var(--amber)}
+.pill.g{background:var(--green-soft);color:var(--green)}
+
+.one{border:1px solid var(--accent);border-radius:10px;padding:13px 16px;margin:18px 0 6px;background:var(--accent-soft);font-size:14px}
+.one .l{font-size:10.5px;letter-spacing:.07em;text-transform:uppercase;color:var(--accent);font-weight:700;margin-bottom:4px}
+.one i{font-style:italic}
+
+.steps{counter-reset:s;list-style:none;padding:0;margin:10px 0}
+.steps li{counter-increment:s;position:relative;padding:10px 12px 10px 46px;border:1px solid var(--border);border-radius:10px;margin:8px 0;background:var(--bg-light)}
+.steps li::before{content:counter(s);position:absolute;left:12px;top:10px;width:22px;height:22px;border-radius:6px;background:var(--accent);color:#fff;display:grid;place-items:center;font-size:12px;font-weight:700;font-family:"DM Sans",sans-serif}
+
+details.c{border:1px solid var(--border);border-radius:10px;margin:8px 0;overflow:hidden}
+details.c summary{list-style:none;cursor:pointer;padding:12px 15px;font-weight:500;font-size:14px;display:flex;gap:9px;align-items:center;transition:background .15s}
+details.c summary::-webkit-details-marker{display:none}
+details.c summary:hover{background:var(--bg-light)}
+details.c summary .chev{color:var(--accent);transition:transform .2s;font-size:12px}
+details.c[open] summary .chev{transform:rotate(90deg)}
+.cb{padding:2px 15px 14px 15px;font-size:14px}
+
+.foot{display:flex;justify-content:space-between;gap:12px;margin-top:40px;padding-top:18px;border-top:1px solid var(--border)}
+.fb{border:1px solid var(--border-d);background:var(--bg);color:var(--ink);border-radius:8px;padding:9px 15px;font-size:13px;cursor:pointer;max-width:48%;transition:background .15s}
+.fb:hover{background:var(--sel)}
+.fb .d{color:var(--ink2);font-size:11px;display:block}
+.fb.n{text-align:right;margin-left:auto}
+
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.chip{border:1px solid var(--border);border-radius:999px;padding:5px 13px;font-size:13px;background:var(--bg-light)}
+
+@media screen and (max-width:860px){
+  .app{grid-template-columns:1fr}
+  .side{position:static;height:auto;border-right:none;border-bottom:1px solid var(--border)}
+  .pad{padding:22px 18px 70px}
+}
+@media print{
+  .side,.foot{display:none!important}
+  .app{display:block}.main,.pad{max-width:100%!important;padding:0!important}
+  .view{display:block!important;page-break-before:always}
+  .view:first-of-type{page-break-before:avoid}
+  details.c{break-inside:avoid}details.c .cb{display:block!important}
+  .tell,.disc,.one,table,pre.code,.steps li{break-inside:avoid}
+  *,*::before,*::after{animation:none!important;transition:none!important}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="side">
+    <div class="brand">Together AI · Forge Round</div>
+    <p class="brand-t">Content &amp; Incident Triage Playbook</p>
+    <nav id="nav"></nav>
+  </aside>
+  <main class="main"><div class="pad">
+
+    <!-- FRAMEWORK -->
+    <section class="view active a-blue" data-v="framework">
+      <div class="head"><div class="badge">0</div><div><h1>The 15-Second Meta-Framework</h1><div class="sub">Run every ticket through this before touching a single card</div></div></div>
+      <p>Say this out loud every time. Reading the status code first is the habit that assigns ownership in seconds and stops you chasing infra on a healthy 200.</p>
+
+      <h2 class="sec">Step 1 — Read the status code. It tells you WHO owns the problem.</h2>
+      <table>
+        <tr><th>Signal</th><th>What it means</th><th>First instinct</th></tr>
+        <tr><td><span class="pill r">5xx</span> 500/502/503/504</td><td>Platform/infra failed</td><td>Likely <b>our</b> problem — incident path</td></tr>
+        <tr><td><span class="pill a">4xx</span> 400/401/403/429…</td><td>Request/policy rejected</td><td>Likely <b>customer-side</b> config — enablement path</td></tr>
+        <tr><td><span class="pill g">200</span> + wrong content</td><td>Platform succeeded; output shape wrong</td><td>Customer-side usage — but <b>we diagnose</b></td></tr>
+        <tr><td>Timeout / no response</td><td>Network, saturation, or hang</td><td>Isolate the layer (<span class="k">curl -v/-w</span>)</td></tr>
+      </table>
+
+      <h2 class="sec">Steps 2–4</h2>
+      <ol class="steps">
+        <li><b class="ac">Scope before you theorize.</b> Isolated (one customer/endpoint) or systemic (multi-tenant)? Serverless or dedicated? What changed ~N minutes ago? Reproduce if you can.</li>
+        <li><b class="ac">Mitigate before perfect RCA.</b> Stop the bleeding for the customer, then root-cause. Never make them wait for a full writeup.</li>
+        <li><b class="ac">State assumptions explicitly.</b> You're allowed to assume — narrating "I'll assume X because Y, and validate against Z" is the senior signal, not a weakness.</li>
+      </ol>
+
+      <h2 class="sec">Golden rules</h2>
+      <div class="tell"><div class="l">Memorize these five</div>
+        <ul style="margin:2px 0">
+          <li><b>200 = platform worked.</b> Stop hunting GPU/network/queue — the bug is in content or usage.</li>
+          <li><b>503 + slow = saturation</b>, not a crash. Demand &gt; throughput, OR capacity dropped.</li>
+          <li><b>Coherent-but-wrong output = a badly-built request</b>, faithfully answered.</li>
+          <li><b>Always ask for the raw payload / raw response</b>, never the customer's description.</li>
+          <li><b>Escalation boundary</b> = the point where a <i>provably correct</i> request still fails. That flips "their bug" into "our bug."</li>
+        </ul>
+      </div>
+      <div class="foot"><span></span><button class="fb n" data-go="tree"><span class="d">Next</span>Master Decision Tree →</button></div>
+    </section>
+
+    <!-- TREE -->
+    <section class="view a-blue" data-v="tree">
+      <div class="head"><div class="badge">🗺</div><div><h1>Master Decision Tree</h1><div class="sub">Symptom → the right card, under pressure</div></div></div>
+      <pre class="code">Ticket arrives
+   │
+   ├─ Status 5xx? ─────────► INFRA INCIDENT
+   │     ├─ 503 "overloaded" + slow ─► Card A (saturation) ─► demand↑ or capacity↓?
+   │     │        └─ capacity↓ + flat traffic ─► Card A2 (faulty GPU)
+   │     ├─ 500 ─► real crash/bug (bad deploy, unhandled error)
+   │     └─ 502/504 ─► gateway/timeout ─► backend unreachable or too slow
+   │
+   ├─ Status 4xx? ────────► CONFIG / POLICY (customer-side)
+   │     ├─ 401/403 ─► Card D (auth)
+   │     ├─ 429 ─► Card E (rate limit)
+   │     └─ 400/413/422 ─► malformed / too large / bad schema
+   │
+   └─ Status 200 but broken? ─► CONTENT / USAGE (we diagnose, they fix)
+         ├─ plain text, not JSON ─► Card B (output format)
+         ├─ nonsense / off-topic / convos mixing ─► Card C (chat state)
+         └─ stream breaks the parser ─► Card F (streaming)</pre>
+      <div class="chips">
+        <span class="chip">🟥 A · 503 saturation</span><span class="chip">🟧 A2 · faulty GPU</span>
+        <span class="chip">🟩 B · JSON</span><span class="chip">🟩 C · chat state</span>
+        <span class="chip">🟨 D · auth</span><span class="chip">🟨 E · rate limit</span><span class="chip">🟩 F · streaming</span>
+      </div>
+      <div class="foot"><button class="fb" data-go="framework"><span class="d">Previous</span>← Meta-Framework</button><button class="fb n" data-go="A"><span class="d">Next</span>Card A · 503 Saturation →</button></div>
+    </section>
+
+    <!-- CARD A -->
+    <section class="view a-infra" data-v="A">
+      <div class="head"><div class="badge">A</div><div><h1>503 "engine overloaded" + excessive latency</h1><div class="sub">Sustained 503s; the calls that succeed are very slow</div></div></div>
+      <div class="tell"><div class="l">The tell</div>503 + slowness together = <b>saturation</b>. The engine is up but the queue is full — demand exceeds throughput. The slowness is queue wait added on top of generation; it's the <i>same</i> root cause as the 503, not a second bug.</div>
+      <div class="disc"><div class="l">Discriminator question</div>Did demand go up, or did capacity go down? Traffic spiked → demand-side. Traffic flat but replica/GPU count dropped → capacity-side → <b>go to Card A2</b>.</div>
+
+      <h2 class="sec">Top causes (ranked)</h2>
+      <ul>
+        <li>Traffic spike (customer launch, batch job, new integration)</li>
+        <li><b>Retry storm</b> amplifying load — client retries each 503 aggressively</li>
+        <li>Under-provisioned dedicated endpoint for normal peak</li>
+        <li>Lost capacity — replica crashed / cold-starting (→ Card A2)</li>
+        <li>Long outputs inflating per-request time → queue builds (KV-cache growth)</li>
+        <li>Platform-side pool saturation (serverless, multi-tenant)</li>
+      </ul>
+
+      <h2 class="sec">Ownership fork (state the assumption)</h2>
+      <ul>
+        <li><b>Serverless/shared</b> → likely platform-side capacity → escalate to <b>infra on-call</b>.</li>
+        <li><b>Dedicated</b> → their traffic outgrew their allocation → shared fix → escalate <b>account path</b>.</li>
+      </ul>
+
+      <h2 class="sec">Mitigate</h2>
+      <p>Scale replicas/GPUs → kill the retry storm (backoff + jitter, honor <span class="k">Retry-After</span>) → shed/smooth load → trim <span class="k">max_tokens</span>/prompt. Confirm on metrics: 503 rate → 0, latency back to baseline.</p>
+      <div class="disc"><div class="l">Escalation boundary</div>Multi-tenant or platform pool saturation → infra on-call immediately with evidence: scope, timeline, error rate, queue-depth/utilization metric.</div>
+      <div class="one"><div class="l">Say it in one line</div><i>"503 + slow is saturation, not an outage. I scope demand-vs-capacity via the traffic graph, mitigate before full RCA — add capacity, kill retry amplification, shed load — and escalate to infra if it's platform-side or the account team if their dedicated endpoint is undersized."</i></div>
+      <div class="foot"><button class="fb" data-go="tree"><span class="d">Previous</span>← Decision Tree</button><button class="fb n" data-go="A2"><span class="d">Next</span>Card A2 · Faulty GPU →</button></div>
+    </section>
+
+    <!-- CARD A2 -->
+    <section class="view a-cap" data-v="A2">
+      <div class="head"><div class="badge">A2</div><div><h1>Faulty / degraded GPU (lost capacity)</h1><div class="sub">Same 503 + slowness as Card A — but traffic is flat</div></div></div>
+      <div class="tell"><div class="l">The tell</div>A hardware fault <b>disguises itself as saturation</b>. One bad GPU/replica removes a slice of capacity; survivors absorb 100% of traffic sized for more → they saturate → 503. Capacity dropped; demand didn't rise. A <i>degraded</i> (not dead) GPU is worse — it throttles/hangs and holds queue slots.</div>
+      <div class="disc"><div class="l">Discriminator</div>Flat demand + dropped replica count ~N min ago + a <b>single node</b> misbehaving while peers are fine.</div>
+
+      <h2 class="sec">Confirm on the node (nvidia-smi)</h2>
+      <ul>
+        <li><span class="k">NVIDIA-SMI has failed because it couldn't communicate with the NVIDIA driver</span> → GPU fell off the bus / driver crash — clearest smoking gun.</li>
+        <li><span class="k">nvidia-smi -q -d ECC</span> → rising <b>uncorrectable ECC</b> = failing memory.</li>
+        <li>Temp 90°C+ / throttled clocks / stuck perf state → thermal/power fault (alive but crippled).</li>
+        <li>GPU present but <span class="k">GPU-Util</span> 0% while requests fail → engine can't use it (driver/CUDA mismatch or wedged process).</li>
+        <li>Zombie process pinning VRAM (<span class="k">nvidia-smi pmon</span>) → replica can't load model → lost capacity.</li>
+        <li>Cluster cross-check: pod in <b>CrashLoopBackOff</b> on that node, or fewer allocatable <span class="k">nvidia.com/gpu</span> than expected.</li>
+      </ul>
+
+      <h2 class="sec">Mitigate (evict, then restore — different lever than Card A)</h2>
+      <ol class="steps">
+        <li><b>Cordon/drain</b> the faulty node — stop routing to it (hanging requests stop holding slots).</li>
+        <li><b>Reschedule the replica</b> onto healthy GPUs / bring in a spare — this clears the 503s.</li>
+        <li>Soft fault → GPU reset/reboot may recover; ECC/thermal → pull it, flag for <b>hardware replacement</b> (don't flap it back in).</li>
+        <li>Confirm: replica count restored, 503 → 0, latency baseline.</li>
+      </ol>
+
+      <h2 class="sec">Ownership &amp; prevention</h2>
+      <p><b>Unambiguously Together's</b> — say so plainly, it reassures the customer. → <b>infra/SRE/data-center on-call</b> (not account team). Widen internal notice if the node was shared. Prevent with automated GPU health monitoring (DCGM/ECC/temp/driver-unreachable) that <b>auto-cordons</b> before customers notice, plus N+1 headroom and node auto-replacement.</p>
+      <div class="one"><div class="l">Say it in one line</div><i>"A faulty GPU produces the same 503 by removing capacity instead of adding demand — discriminator is a flat traffic graph plus a dropped replica. I confirm on the node with nvidia-smi (driver-unreachable, ECC, thermal), cordon it, reschedule onto healthy GPUs, and escalate to infra for replacement. It's our side, and I say so."</i></div>
+      <div class="foot"><button class="fb" data-go="A"><span class="d">Previous</span>← Card A</button><button class="fb n" data-go="B"><span class="d">Next</span>Card B · JSON →</button></div>
+    </section>
+
+    <!-- CARD B -->
+    <section class="view a-content" data-v="B">
+      <div class="head"><div class="badge">B</div><div><h1>200 OK, returns plain text instead of valid JSON</h1><div class="sub">Calls succeed; the body is prose/markdown, breaking the parser</div></div></div>
+      <div class="tell"><div class="l">The tell</div><b>200 rules out the platform.</b> The API faithfully returned what the model generated. An LLM is a <b>text generator, not a JSON API</b> — valid JSON must be <i>engineered</i>, not requested. Plain text is the default behaviour leaking through.</div>
+      <div class="disc"><div class="l">Discriminator</div>Every call or intermittent? Every call → structural (no JSON mode, wrong model, broken prompt). Intermittent → non-determinism leaking through instructions-only prompting (most common).</div>
+
+      <h2 class="sec">Top causes</h2>
+      <ul>
+        <li>Prompt relies on instructions alone ("respond in JSON") — followed most of the time, not always.</li>
+        <li>Chatty wrapper text / markdown fences — JSON is present but not <i>pure</i> → strict parser chokes.</li>
+        <li><span class="k">response_format</span> / JSON mode not set (or unsupported by that model).</li>
+        <li>Model/version changed to a weaker instruction-follower.</li>
+        <li>Truncated output — <span class="k">max_tokens</span> too low → JSON cut off mid-object.</li>
+        <li><span class="k">temperature</span>/<span class="k">top_p</span> too high → model wanders off-format.</li>
+      </ul>
+      <p><b>Read the raw bytes:</b> true prose vs JSON-in-fences vs truncated changes the fix entirely.</p>
+
+      <h2 class="sec">Fix — the robustness ladder (layer, don't rely on one trick)</h2>
+      <ol class="steps">
+        <li><b>Enable structured-output / JSON mode</b> (<span class="k">response_format</span> + schema) — constrains the decoder, the real fix. Check Together's supported models.</li>
+        <li><b>Strengthen the prompt:</b> "You are a JSON API. Output only valid JSON matching this schema. No prose, no markdown." + an example.</li>
+        <li><b>temperature: 0</b> for extraction — determinism beats creativity here.</li>
+        <li><b>Raise max_tokens</b> if truncation.</li>
+        <li><b>Client-side resilience:</b> strip fences, extract JSON substring, validate against schema, retry once on parse failure. Turns a hard crash into a soft, self-healing event.</li>
+      </ol>
+      <div class="disc"><div class="l">Escalation boundary</div>JSON mode set correctly <b>and</b> temperature 0 <b>and</b> still returns prose → the endpoint isn't honoring <span class="k">response_format</span> → platform bug → engineering.</div>
+      <div class="one"><div class="l">Say it in one line</div><i>"200 is the clue — platform succeeded, so it's output format. LLMs return text by default; JSON must be enforced. Durable fix is JSON mode + temperature 0 + schema in the system prompt + client-side validate-and-retry. Customer-side, but I guide the fix; I escalate only if JSON mode is set right and still ignored."</i></div>
+      <div class="foot"><button class="fb" data-go="A2"><span class="d">Previous</span>← Card A2</button><button class="fb n" data-go="C"><span class="d">Next</span>Card C · Chat State →</button></div>
+    </section>
+
+    <!-- CARD C -->
+    <section class="view a-content" data-v="C">
+      <div class="head"><div class="badge">C</div><div><h1>200 OK, nonsense after system-prompt change, conversations mixing</h1><div class="sub">Coherent-looking but wrong; started after a prompt update; sessions bleed together</div></div></div>
+      <div class="tell"><div class="l">The tell</div>200 + coherent-but-wrong = the model is <b>faithfully answering a badly-constructed conversation</b>. Chat models are <b>stateless</b> — the client must resend the full history correctly every turn. This is conversation-construction, not infra. <b>Two distinct symptoms — split them.</b></div>
+      <div class="disc"><div class="l">Discriminator questions</div>1) "Show me the exact <span class="k">messages</span> array from a broken turn." (usually solves it instantly) &nbsp; 2) "Chat Completions (you send <span class="k">messages</span>) or raw/self-hosted (you build the prompt string)?" → history-assembly bug vs manual-template bug.</div>
+
+      <h2 class="sec">Symptom A — nonsense right after the prompt update (timing = smoking gun)</h2>
+      <ul>
+        <li>Malformed message array — wrong role, system message not first, two system messages, mangled roles.</li>
+        <li>Self-hosted manual template broke special tokens (Llama header tokens / ChatML tags).</li>
+        <li>Contradictory or corrupted instructions (encoding, stray chars from copy-paste).</li>
+        <li>System prompt silently dropped/ignored (placed wrong).</li>
+      </ul>
+      <h2 class="sec">Symptom B — conversations mixing (state bug, almost always client-side)</h2>
+      <ul>
+        <li>Shared/leaking history — user A's messages in user B's array (session-keying bug, shared mutable object, race).</li>
+        <li>History never reset → stale topic carries over.</li>
+        <li><b>Context-window overflow</b> → oldest messages (incl. the system prompt) truncated off the top. <span class="hl">Explains BOTH symptoms at once.</span></li>
+        <li>Semantic-cache collision (if a gateway caches).</li>
+      </ul>
+
+      <h2 class="sec">Fix</h2>
+      <ul>
+        <li>Correct structure: <b>exactly one system message, first</b>, then alternating user/assistant in order.</li>
+        <li>Prefer <b>Chat Completions API so the server applies the correct template</b> — don't hand-roll special tokens. Self-hosted → use the tokenizer's <span class="k">apply_chat_template</span>.</li>
+        <li><b>Isolate history per conversation</b> — never share a mutable history object; audit the race.</li>
+        <li><b>Manage context:</b> cap/summarize old turns, truncate oldest while <b>always preserving the system prompt</b>; check total tokens vs the window.</li>
+        <li>Verify the new prompt in isolation (single clean turn) — works alone but breaks in convo → bug is in history assembly.</li>
+      </ul>
+      <div class="disc"><div class="l">Escalation boundary</div>A <b>provably clean</b> array (one system msg first, isolated history, under context limit) that still misbehaves → platform template/cache/isolation bug → engineering.</div>
+      <div class="one"><div class="l">Say it in one line</div><i>"200 + coherent-but-wrong means the model is answering a badly-built conversation — chat state/template, not infra. Nonsense-after-prompt-change points at a malformed array or broken tokens; mixing points at leaked history or context overflow truncating the system prompt. First move: get the raw messages array. Fix with Chat Completions API, one-system-first structure, per-conversation isolation, and context trimming that preserves the system prompt."</i></div>
+      <div class="foot"><button class="fb" data-go="B"><span class="d">Previous</span>← Card B</button><button class="fb n" data-go="D"><span class="d">Next</span>Card D · Auth →</button></div>
+    </section>
+
+    <!-- CARD D -->
+    <section class="view a-policy" data-v="D">
+      <div class="head"><div class="badge">D</div><div><h1>401 / 403 — auth</h1><div class="sub">Calls rejected with Unauthorized or Forbidden</div></div></div>
+      <div class="tell"><div class="l">The tell</div>4xx = the request was rejected before real work — a <b>credential/permission</b> problem, not infra.</div>
+      <h2 class="sec">Causes</h2>
+      <ul>
+        <li><b>401</b> — missing/malformed/expired API key, wrong <span class="k">Authorization: Bearer</span> format, key not sent.</li>
+        <li><b>403</b> — valid key but no permission: not entitled to that model, wrong org/project scope, region/endpoint not enabled, key revoked.</li>
+        <li>Copy-paste errors, wrong environment (prod key on staging), key rotation not propagated.</li>
+      </ul>
+      <h2 class="sec">Fix / checks</h2>
+      <p>Confirm the exact header format; verify the key is active and scoped to that model/endpoint; check org/project; regenerate if revoked; confirm environment.</p>
+      <div class="disc"><div class="l">Escalation boundary</div>A valid, entitled key that still 403s on a model they should have access to → permissions/provisioning bug → platform/account engineering.</div>
+      <div class="one"><div class="l">Say it in one line</div><i>"401 = credential problem, 403 = permission problem. I verify header format, key validity, and model/org entitlement. Customer-side unless a properly-entitled key still gets 403 — then it's a provisioning bug."</i></div>
+      <div class="foot"><button class="fb" data-go="C"><span class="d">Previous</span>← Card C</button><button class="fb n" data-go="E"><span class="d">Next</span>Card E · Rate Limit →</button></div>
+    </section>
+
+    <!-- CARD E -->
+    <section class="view a-policy" data-v="E">
+      <div class="head"><div class="badge">E</div><div><h1>429 — rate limit / quota</h1><div class="sub">Too Many Requests</div></div></div>
+      <div class="tell"><div class="l">The tell</div>429 is a <b>policy limit</b>, not a capacity failure (that's 503). They hit an RPM/TPM/quota ceiling. Don't confuse it with saturation.</div>
+      <h2 class="sec">Causes</h2>
+      <ul>
+        <li>Genuine burst above their rate/quota tier.</li>
+        <li>Retry storm compounding it (429 → retry → more 429).</li>
+        <li>Concurrency higher than the plan allows.</li>
+        <li>Shared-tier limits on serverless.</li>
+      </ul>
+      <h2 class="sec">Fix / guidance</h2>
+      <p>Implement <b>exponential backoff + jitter</b> and <b>honor <span class="k">Retry-After</span></b> (the #1 client fix); smooth bursts / add client-side queueing; batch where latency allows; if legitimately needed, raise the rate-limit tier (account path).</p>
+      <div class="disc"><div class="l">Escalation boundary</div>Getting 429 <b>well under</b> their documented limit → limit-accounting bug → platform/account.</div>
+      <div class="one"><div class="l">Say it in one line</div><i>"429 is a policy limit, not saturation — the fix is backoff-with-jitter and respecting Retry-After, plus a tier bump if their real need exceeds the plan. I escalate only if they're limited below their documented quota."</i></div>
+      <div class="foot"><button class="fb" data-go="D"><span class="d">Previous</span>← Card D</button><button class="fb n" data-go="F"><span class="d">Next</span>Card F · Streaming →</button></div>
+    </section>
+
+    <!-- CARD F -->
+    <section class="view a-content" data-v="F">
+      <div class="head"><div class="badge">F</div><div><h1>Streaming breaks the customer's parser</h1><div class="sub">200 and streaming works in isolation, but the app mishandles it</div></div></div>
+      <div class="tell"><div class="l">The tell</div>Streaming sends tokens as generated (SSE chunks), not one JSON body. Parsers written for a single response choke on the chunk format. Usually the <b>connection/parsing path</b>, not the model.</div>
+      <h2 class="sec">Causes</h2>
+      <ul>
+        <li>Client parses streamed SSE as one JSON object.</li>
+        <li>A <b>proxy/load balancer buffers</b> the stream → arrives all-at-once or times out.</li>
+        <li>Not handling the terminal <span class="k">[DONE]</span> sentinel / partial final chunk.</li>
+        <li>Trying to <span class="k">json.loads()</span> each partial delta.</li>
+      </ul>
+      <h2 class="sec">Fix</h2>
+      <p>Use a proper SSE/streaming client that accumulates deltas; disable buffering on intermediary proxies; handle the <span class="k">[DONE]</span> sentinel; or switch to <b>non-streaming</b> if the app just needs the final payload; assemble full text before parsing JSON.</p>
+      <div class="disc"><div class="l">Escalation boundary</div>Malformed chunks / a stream that never terminates from Together's endpoint directly (bypassing their proxy) → platform bug → engineering.</div>
+      <div class="one"><div class="l">Say it in one line</div><i>"Streaming returns SSE chunks, not one JSON body — a parser expecting a single response breaks, and proxies often buffer the stream. Fix is a real SSE client, disable proxy buffering, handle [DONE], or use non-streaming. Escalate only if the raw endpoint itself emits malformed/never-ending streams."</i></div>
+      <div class="foot"><button class="fb" data-go="E"><span class="d">Previous</span>← Card E</button><button class="fb n" data-go="ref"><span class="d">Next</span>Reference & Comms →</button></div>
+    </section>
+
+    <!-- REFERENCE -->
+    <section class="view a-purple" data-v="ref">
+      <div class="head"><div class="badge">📋</div><div><h1>Reference &amp; Communication</h1><div class="sub">Status lookup, comms templates, and universal RCA</div></div></div>
+
+      <h2 class="sec">HTTP status → likely owner (fast lookup)</h2>
+      <table>
+        <tr><th>Code</th><th>Meaning</th><th>Usual owner</th><th>Card</th></tr>
+        <tr><td><span class="pill g">200</span> + bad content</td><td>Output shape wrong</td><td>Customer (we diagnose)</td><td>B / C / F</td></tr>
+        <tr><td>400</td><td>Malformed request</td><td>Customer</td><td>—</td></tr>
+        <tr><td>401</td><td>Bad/missing credentials</td><td>Customer</td><td>D</td></tr>
+        <tr><td>403</td><td>Valid key, no permission</td><td>Customer / provisioning</td><td>D</td></tr>
+        <tr><td>413</td><td>Payload too large</td><td>Customer</td><td>—</td></tr>
+        <tr><td>422</td><td>Schema/validation failed</td><td>Customer</td><td>—</td></tr>
+        <tr><td>429</td><td>Rate/quota limit</td><td>Customer (account for bump)</td><td>E</td></tr>
+        <tr><td><span class="pill r">500</span></td><td>Server crash/bug</td><td>Platform</td><td>infra</td></tr>
+        <tr><td><span class="pill r">502</span></td><td>Bad gateway</td><td>Platform</td><td>infra</td></tr>
+        <tr><td><span class="pill r">503</span></td><td>Overloaded / unavailable</td><td>Platform or capacity</td><td>A / A2</td></tr>
+        <tr><td><span class="pill r">504</span></td><td>Gateway timeout</td><td>Platform (backend slow)</td><td>A / infra</td></tr>
+      </table>
+
+      <h2 class="sec">Communication templates</h2>
+      <details class="c" open><summary><span class="chev">▶</span>Infra incident (Card A/A2) — acknowledge fast, set cadence</summary><div class="cb">"We see the [errors] on your endpoint starting ~[time]. This is a [capacity/hardware] issue, not [an outage / your fault]. We're actively working it and I'll update you every 20 minutes."</div></details>
+      <details class="c"><summary><span class="chev">▶</span>Content/usage (Card B/C/D/E/F) — reassure, then guide</summary><div class="cb">"Good news — the endpoint is healthy; every call is returning 200. The issue is [output format / conversation construction / auth / rate limits]. That's controllable — here's the fix: [specific steps]. I'll send exact request examples."</div></details>
+      <details class="c"><summary><span class="chev">▶</span>Hardware (Card A2) — own it plainly</summary><div class="cb">"We've identified a hardware fault on a GPU backing your endpoint. We've taken the node out of service and are restoring capacity on healthy hardware. This is fully on our side — nothing you need to change — and I'll confirm when error rates are back to baseline."</div></details>
+      <details class="c"><summary><span class="chev">▶</span>Escalation handoff — always include</summary><div class="cb">Scope (isolated/systemic), timeline, error rate, the metric that localizes the layer, what you've ruled out, and (for hardware) node ID + nvidia-smi/ECC evidence.</div></details>
+
+      <h2 class="sec">Universal RCA + closing (every incident)</h2>
+      <p><b>RCA discipline:</b> scope → what changed → which layer (compute / scheduling / network / storage / app / usage) → confirm with the right signal (metrics localize, traces find the slow hop, logs read the error) → mitigate then RCA.</p>
+      <p><b>Close the loop:</b></p>
+      <ul>
+        <li>Root-cause writeup with timeline and confirmed cause.</li>
+        <li><b>Proactive alerting</b> so you catch it before the customer next time (queue depth, 503 rate, GPU health/ECC, error rate).</li>
+        <li><b>Autoscaling / headroom</b> sized to real peak; N+1 for hardware.</li>
+        <li><b>Client-side resilience</b> guidance: backoff + jitter, timeouts, schema validation, graceful degradation.</li>
+      </ul>
+      <div class="one"><div class="l">The mindset that wins the round</div><i>Read the status code to assign ownership, split bundled symptoms, always demand the raw payload, mitigate before perfecting RCA, and name the exact boundary at which a customer-side issue becomes a platform bug.</i></div>
+      <div class="foot"><button class="fb" data-go="F"><span class="d">Previous</span>← Card F</button><button class="fb n" data-go="framework"><span class="d">Back to</span>Meta-Framework ↺</button></div>
+    </section>
+
+  </div></main>
+</div>
+<script>
+const NAV=[
+  {g:"Framework",items:[{id:'framework',tag:'0',cls:'',label:'Meta-Framework'},{id:'tree',tag:'🗺',cls:'',label:'Decision Tree'}]},
+  {g:"Infra Incidents (5xx)",items:[{id:'A',tag:'A',cls:'red',label:'503 Saturation'},{id:'A2',tag:'A2',cls:'red',label:'Faulty GPU'}]},
+  {g:"Content / Usage (200)",items:[{id:'B',tag:'B',cls:'green',label:'Plain text, not JSON'},{id:'C',tag:'C',cls:'green',label:'Chat state / template'},{id:'F',tag:'F',cls:'green',label:'Streaming breaks parser'}]},
+  {g:"Policy (4xx)",items:[{id:'D',tag:'D',cls:'amber',label:'401/403 Auth'},{id:'E',tag:'E',cls:'amber',label:'429 Rate limit'}]},
+  {g:"Reference",items:[{id:'ref',tag:'📋',cls:'',label:'Status table & Comms'}]},
+];
+const nav=document.getElementById('nav');const order=[];
+NAV.forEach(grp=>{
+  const h=document.createElement('div');h.className='navgrp';h.textContent=grp.g;nav.appendChild(h);
+  grp.items.forEach(n=>{order.push(n.id);
+    const b=document.createElement('button');b.className='ni';b.dataset.go=n.id;
+    b.innerHTML=`<span class="tag ${n.cls}">${n.tag}</span><span>${n.label}</span>`;nav.appendChild(b);});
+});
+function show(id){
+  document.querySelectorAll('.view').forEach(v=>v.classList.toggle('active',v.dataset.v===id));
+  document.querySelectorAll('.ni').forEach(n=>n.classList.toggle('active',n.dataset.go===id));
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+document.addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g)show(g.dataset.go);});
+document.addEventListener('keydown',e=>{
+  if(e.target.tagName==='SUMMARY')return;
+  const cur=document.querySelector('.view.active').dataset.v;const i=order.indexOf(cur);
+  if(e.key==='ArrowRight'&&i<order.length-1)show(order[i+1]);
+  if(e.key==='ArrowLeft'&&i>0)show(order[i-1]);
+});
+let _p=null;
+window.addEventListener('beforeprint',()=>{_p=[...document.querySelectorAll('details.c')].map(d=>d.open);document.querySelectorAll('details.c').forEach(d=>d.open=true);});
+window.addEventListener('afterprint',()=>{if(_p)document.querySelectorAll('details.c').forEach((d,i)=>d.open=_p[i]);_p=null;});
+</script>
+</body>
+</html>
